@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fixed-Income Bond Pricing &amp; Elasticity Workbench</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --header: #0f172a;
+      --header-accent: #1e293b;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --accent: #0f766e;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--header) 0%, #1e293b 100%);
+      color: #f8fafc;
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid #334155;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    header .subtitle {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .header-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .badge {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e2e8f0;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+
+    main {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+      display: grid;
+      grid-template-columns: 370px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1080px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+    .card-title {
+      font-size: 0.92rem;
+      font-weight: 600;
+      margin: 0 0 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 12px;
+    }
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .form-field.full { grid-column: 1 / -1; }
+    label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    textarea {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+      min-height: 62px;
+      resize: vertical;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--text);
+      margin-top: 4px;
+    }
+    .checkbox-row input { width: auto; }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 7px;
+      padding: 9px 14px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      font-family: inherit;
+      transition: background 0.15s, transform 0.05s;
+    }
+    button:active { transform: translateY(1px); }
+    .btn-primary { background: var(--primary); color: #fff; flex: 1; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { background: #e2e8f0; }
+
+    .solver-box {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
+    .solver-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+    .solver-row .form-field { flex: 1; }
+
+    details {
+      margin-top: 12px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+    summary {
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--primary);
+      user-select: none;
+    }
+
+    .error-banner {
+      display: none;
+      background: var(--danger-bg);
+      border: 1px solid #fecaca;
+      color: var(--danger);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      margin-bottom: 14px;
+    }
+    .error-banner.visible { display: block; }
+
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 12px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label {
+      font-size: 0.71rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+    .kpi-value {
+      margin-top: 4px;
+      font-size: 1.18rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+    .kpi-sub {
+      margin-top: 2px;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 820px) {
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+    .chart-wrap {
+      position: relative;
+      height: 270px;
+      width: 100%;
+    }
+    .chart-wrap canvas {
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 0;
+      padding: 8px 12px;
+      border-bottom: 2px solid transparent;
+      font-size: 0.84rem;
+    }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .table-scroll {
+      overflow-x: auto;
+      max-height: 410px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-weight: 600;
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      z-index: 1;
+    }
+    td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+    .num { text-align: right; }
+    .pill-stub {
+      display: inline-block;
+      background: #fef3c7;
+      color: #92400e;
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+    .batch-summary {
+      font-size: 0.82rem;
+      background: var(--success-bg);
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .batch-summary.visible { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Fixed-Income Bond Pricing &amp; Elasticity Workbench</h1>
+      <div class="subtitle">50-Digit Decimal Engine &middot; Pure UTC Day-Count &middot; Hybrid Newton-Brent YTM Solver</div>
+    </div>
+    <div class="header-badges">
+      <span class="badge" id="engineStatus">Precision: 50 digits (ROUND_HALF_EVEN)</span>
+      <button class="btn-secondary" id="runBatchBtn" type="button">Benchmark 12-Bond Batch</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" aria-label="Bond Term Sheet Controls">
+      <h2 class="card-title">Bond Term Sheet &amp; Market Inputs</h2>
+
+      <div class="form-grid">
+        <div class="form-field full">
+          <label for="presetSelect">Load Sample Instrument</label>
+          <select id="presetSelect"></select>
+        </div>
+
+        <div class="form-field">
+          <label for="issueDate">Issue Date (UTC)</label>
+          <input id="issueDate" type="date" value="2023-08-14" />
+        </div>
+        <div class="form-field">
+          <label for="maturityDate">Maturity Date (UTC)</label>
+          <input id="maturityDate" type="date" value="2033-08-14" />
+        </div>
+
+        <div class="form-field">
+          <label for="settlementDate">Settlement Date (UTC)</label>
+          <input id="settlementDate" type="date" value="2026-12-07" />
+        </div>
+        <div class="form-field">
+          <label for="faceValue">Face Value</label>
+          <input id="faceValue" type="text" value="100" />
+        </div>
+
+        <div class="form-field">
+          <label for="couponRatePct">Annual Coupon (%)</label>
+          <input id="couponRatePct" type="text" value="7.18" />
+        </div>
+        <div class="form-field">
+          <label for="frequency">Coupon Frequency</label>
+          <select id="frequency">
+            <option value="2">Semi-Annual (2)</option>
+            <option value="1">Annual (1)</option>
+            <option value="4">Quarterly (4)</option>
+            <option value="12">Monthly (12)</option>
+            <option value="0">Zero-Coupon (0)</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="dayCountConvention">Day Count</label>
+          <select id="dayCountConvention">
+            <option value="30/360">30/360 (US NASD)</option>
+            <option value="30E/360">30E/360 (Eurobond)</option>
+            <option value="ACT/360">ACT/360</option>
+            <option value="ACT/365F">ACT/365F</option>
+            <option value="ACT/ACT_ISDA">ACT/ACT_ISDA</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="rollConvention">Business Roll</label>
+          <select id="rollConvention">
+            <option value="MODIFIED_FOLLOWING">MODIFIED_FOLLOWING</option>
+            <option value="FOLLOWING">FOLLOWING</option>
+            <option value="PRECEDING">PRECEDING</option>
+            <option value="UNADJUSTED">UNADJUSTED</option>
+          </select>
+        </div>
+
+        <div class="form-field full">
+          <label class="checkbox-row">
+            <input id="useIndianHolidays" type="checkbox" checked />
+            Apply Indian NSE / RBI Holidays
+          </label>
+        </div>
+
+        <div class="form-field">
+          <label for="pricingMode">Pricing Mode</label>
+          <select id="pricingMode">
+            <option value="FLAT_YIELD">Flat Yield (YTM)</option>
+            <option value="SPOT_CURVE">Spot Curve + Z-Spread</option>
+          </select>
+        </div>
+        <div class="form-field" id="ytmGroup">
+          <label for="ytmPct">Yield to Maturity (%)</label>
+          <input id="ytmPct" type="text" value="6.95" />
+        </div>
+        <div class="form-field" id="spreadGroup" style="display: none;">
+          <label for="creditSpreadBps">Z-Spread (bps)</label>
+          <input id="creditSpreadBps" type="text" value="95" />
+        </div>
+      </div>
+
+      <details>
+        <summary>Stubs, Step-Up, Amortization &amp; Spot Curve</summary>
+        <div class="form-grid" style="margin-top: 10px;">
+          <div class="form-field">
+            <label for="firstCouponDate">First Coupon Date</label>
+            <input id="firstCouponDate" type="date" />
+          </div>
+          <div class="form-field">
+            <label for="penultimateCouponDate">Penultimate Coupon</label>
+            <input id="penultimateCouponDate" type="date" />
+          </div>
+          <div class="form-field full">
+            <label for="stepUpJson">Step-Up Schedule JSON (optional)</label>
+            <textarea id="stepUpJson" placeholder='{"2027-01-15": "0.0800"}'></textarea>
+          </div>
+          <div class="form-field full">
+            <label for="amortJson">Amortization Weights JSON (sum = 1)</label>
+            <textarea id="amortJson" placeholder='["0.25", "0.25", "0.25", "0.25"]'></textarea>
+          </div>
+          <div class="form-field full">
+            <label for="spotCurveJson">Spot Zero-Coupon Curve JSON</label>
+            <textarea id="spotCurveJson"></textarea>
+          </div>
+        </div>
+      </details>
+
+      <div class="btn-row">
+        <button class="btn-primary" id="priceBtn" type="button">Price &amp; Analyze</button>
+        <button class="btn-secondary" id="resetBtn" type="button">Reset Preset</button>
+      </div>
+
+      <div class="solver-box">
+        <div class="solver-row">
+          <div class="form-field">
+            <label for="targetCleanPrice">Solve YTM from Clean Price</label>
+            <input id="targetCleanPrice" type="text" placeholder="e.g. 98.50" />
+          </div>
+          <button class="btn-secondary" id="solveYtmBtn" type="button">Solve YTM</button>
+        </div>
+        <div id="solverInfo" class="kpi-sub" style="margin-top: 6px;"></div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <div id="errorBanner" class="error-banner" role="alert"></div>
+      <div id="batchSummary" class="batch-summary"></div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Clean Price</div>
+          <div class="kpi-value" id="kpiClean">—</div>
+          <div class="kpi-sub" id="kpiCleanPct">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Dirty Price</div>
+          <div class="kpi-value" id="kpiDirty">—</div>
+          <div class="kpi-sub" id="kpiDirtyPct">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Accrued Interest</div>
+          <div class="kpi-value" id="kpiAi">—</div>
+          <div class="kpi-sub" id="kpiYtm">YTM: —</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Modified Duration</div>
+          <div class="kpi-value" id="kpiModDur">—</div>
+          <div class="kpi-sub" id="kpiMacDur">Macaulay: —</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Convexity</div>
+          <div class="kpi-value" id="kpiConvexity">—</div>
+          <div class="kpi-sub" id="kpiDv01">DV01: —</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Elasticity (&epsilon;<sub>y</sub>)</div>
+          <div class="kpi-value" id="kpiElasticity">—</div>
+          <div class="kpi-sub">Point yield elasticity</div>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="card">
+          <h3 class="card-title">Price vs. Yield Curve (Exact vs. Linear Duration)</h3>
+          <div class="chart-wrap">
+            <canvas id="priceYieldCanvas"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <h3 class="card-title">Price Elasticity (&epsilon;<sub>y</sub>) vs. Yield</h3>
+          <div class="chart-wrap">
+            <canvas id="elasticityCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="scheduleTab" type="button">Cash-Flow Schedule</button>
+          <button class="tab-btn" data-tab="shockTab" type="button">Yield Shock &amp; Arc Elasticity</button>
+        </div>
+
+        <div id="scheduleTab" class="tab-panel active">
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Accrual Start</th>
+                  <th>Accrual End</th>
+                  <th>Payment Date</th>
+                  <th class="num">Alpha (&alpha;<sub>i</sub>)</th>
+                  <th class="num">Coupon %</th>
+                  <th class="num">Opening Notional</th>
+                  <th class="num">Coupon</th>
+                  <th class="num">Principal</th>
+                  <th class="num">Total CF</th>
+                  <th class="num">Remaining Notional</th>
+                  <th class="num">PV</th>
+                  <th>Type</th>
+                </tr>
+              </thead>
+              <tbody id="scheduleBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="shockTab" class="tab-panel">
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th class="num">Shock (bps)</th>
+                  <th class="num">Shocked YTM %</th>
+                  <th class="num">Repriced Dirty</th>
+                  <th class="num">Exact &Delta;P</th>
+                  <th class="num">1st-Order &Delta;P</th>
+                  <th class="num">2nd-Order &Delta;P</th>
+                  <th class="num">1st-Order Error</th>
+                  <th class="num">2nd-Order Error</th>
+                  <th class="num">Arc Elasticity</th>
+                </tr>
+              </thead>
+              <tbody id="shockBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      dataset: null,
+      priceYieldChart: null,
+      elasticityChart: null,
+      lastCurvePoints: [],
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function fmtNum(val, decimals = 4) {
+      if (val === null || val === undefined || val === '') return '—';
+      const n = Number(val);
+      if (!Number.isFinite(n)) return String(val);
+      return n.toLocaleString('en-US', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      });
+    }
+
+    function showError(msg) {
+      const el = $('errorBanner');
+      if (!msg) {
+        el.textContent = '';
+        el.classList.remove('visible');
+      } else {
+        el.textContent = msg;
+        el.classList.add('visible');
+      }
+    }
+
+    function togglePricingModeInputs() {
+      const mode = $('pricingMode').value;
+      $('ytmGroup').style.display = mode === 'FLAT_YIELD' ? 'flex' : 'none';
+      $('spreadGroup').style.display = mode === 'SPOT_CURVE' ? 'flex' : 'none';
+    }
+
+    function applyInstrumentPreset(inst, settlementDate) {
+      $('issueDate').value = inst.issueDate;
+      $('maturityDate').value = inst.maturityDate;
+      $('settlementDate').value = settlementDate;
+      $('faceValue').value = inst.faceValue;
+      $('couponRatePct').value = (Number(inst.couponRate) * 100).toFixed(4).replace(/\.?0+$/, '');
+      $('frequency').value = String(inst.frequency);
+      $('dayCountConvention').value = inst.dayCountConvention;
+      $('rollConvention').value = inst.rollConvention;
+      $('firstCouponDate').value = inst.firstCouponDate || '';
+      $('penultimateCouponDate').value = inst.penultimateCouponDate || '';
+      $('stepUpJson').value = inst.stepUpSchedule ? JSON.stringify(inst.stepUpSchedule, null, 2) : '';
+      $('amortJson').value = inst.amortizationSchedule ? JSON.stringify(inst.amortizationSchedule) : '';
+      $('pricingMode').value = inst.pricingMode || 'FLAT_YIELD';
+      $('ytmPct').value = inst.ytm ? (Number(inst.ytm) * 100).toFixed(4).replace(/\.?0+$/, '') : '7.00';
+      $('creditSpreadBps').value = inst.creditSpread ? String(Math.round(Number(inst.creditSpread) * 10000)) : '0';
+      $('solverInfo').textContent = '';
+      togglePricingModeInputs();
+    }
+
+    function buildTermSheetPayload() {
+      const couponDecimal = String(Number($('couponRatePct').value) / 100);
+      const payload = {
+        issueDate: $('issueDate').value,
+        maturityDate: $('maturityDate').value,
+        settlementDate: $('settlementDate').value,
+        faceValue: $('faceValue').value.trim(),
+        couponRate: couponDecimal,
+        frequency: Number($('frequency').value),
+        dayCountConvention: $('dayCountConvention').value,
+        rollConvention: $('rollConvention').value,
+        useIndianHolidays: $('useIndianHolidays').checked,
+      };
+
+      const firstCoupon = $('firstCouponDate').value.trim();
+      if (firstCoupon) payload.firstCouponDate = firstCoupon;
+      const penult = $('penultimateCouponDate').value.trim();
+      if (penult) payload.penultimateCouponDate = penult;
+
+      const stepUpText = $('stepUpJson').value.trim();
+      if (stepUpText) {
+        payload.stepUpSchedule = JSON.parse(stepUpText);
+      }
+
+      const amortText = $('amortJson').value.trim();
+      if (amortText) {
+        payload.amortizationSchedule = JSON.parse(amortText);
+      }
+
+      return payload;
+    }
+
+    function drawFallbackLineChart(canvas, labels, seriesList, yAxisLabel) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const width = Math.max(300, rect.width);
+      const height = Math.max(220, rect.height);
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+
+      const pad = { top: 24, right: 16, bottom: 32, left: 56 };
+      const plotW = width - pad.left - pad.right;
+      const plotH = height - pad.top - pad.bottom;
+
+      const allVals = seriesList.flatMap((s) => s.data);
+      let minY = Math.min(...allVals);
+      let maxY = Math.max(...allVals);
+      if (minY === maxY) {
+        minY -= 1;
+        maxY += 1;
+      }
+      const margin = (maxY - minY) * 0.08;
+      minY -= margin;
+      maxY += margin;
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillStyle = '#64748b';
+
+      for (let g = 0; g <= 4; g++) {
+        const yVal = minY + ((maxY - minY) * g) / 4;
+        const py = pad.top + plotH - (plotH * g) / 4;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, py);
+        ctx.lineTo(pad.left + plotW, py);
+        ctx.stroke();
+        ctx.fillText(yVal.toFixed(2), 6, py + 4);
+      }
+
+      const toX = (idx) =>
+        pad.left + (labels.length > 1 ? (idx / (labels.length - 1)) * plotW : plotW / 2);
+      const toY = (v) =>
+        pad.top + plotH - ((v - minY) / (maxY - minY)) * plotH;
+
+      seriesList.forEach((series) => {
+        ctx.strokeStyle = series.color;
+        ctx.lineWidth = 2;
+        ctx.setLineDash(series.dashed ? [5, 4] : []);
+        ctx.beginPath();
+        series.data.forEach((v, i) => {
+          const x = toX(i);
+          const y = toY(v);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      // X-axis labels (start, mid, end)
+      if (labels.length > 0) {
+        [0, Math.floor(labels.length / 2), labels.length - 1].forEach((idx) => {
+          ctx.fillText(`${labels[idx]}%`, Math.max(pad.left, toX(idx) - 16), height - 10);
+        });
+      }
+
+      // Legend
+      let lx = pad.left;
+      seriesList.forEach((s) => {
+        ctx.fillStyle = s.color;
+        ctx.fillRect(lx, 7, 12, 3);
+        ctx.fillStyle = '#334155';
+        ctx.fillText(s.label, lx + 16, 12);
+        lx += ctx.measureText(s.label).width + 32;
+      });
+      ctx.fillStyle = '#64748b';
+      ctx.fillText(yAxisLabel, 6, 12);
+    }
+
+    function renderCharts(curvePoints) {
+      state.lastCurvePoints = curvePoints || [];
+      if (!curvePoints || curvePoints.length === 0) return;
+
+      const labels = curvePoints.map((p) => p.ytmPct);
+      const exactPrices = curvePoints.map((p) => Number(p.dirtyPrice));
+      const linearPrices = curvePoints.map((p) => Number(p.linearApproxPrice));
+      const elasticities = curvePoints.map((p) => Number(p.pointElasticity));
+
+      if (typeof window.Chart === 'function') {
+        if (state.priceYieldChart) state.priceYieldChart.destroy();
+        if (state.elasticityChart) state.elasticityChart.destroy();
+
+        state.priceYieldChart = new window.Chart($('priceYieldCanvas'), {
+          type: 'line',
+          data: {
+            labels: labels.map((l) => `${l}%`),
+            datasets: [
+              {
+                label: 'Exact Convex Price',
+                data: exactPrices,
+                borderColor: '#2563eb',
+                backgroundColor: 'rgba(37, 99, 235, 0.08)',
+                borderWidth: 2.5,
+                tension: 0.2,
+                pointRadius: 2,
+              },
+              {
+                label: 'Linear Duration Tangent',
+                data: linearPrices,
+                borderColor: '#f59e0b',
+                borderDash: [6, 4],
+                borderWidth: 2,
+                pointRadius: 0,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { position: 'top' } },
+          },
+        });
+
+        state.elasticityChart = new window.Chart($('elasticityCanvas'), {
+          type: 'line',
+          data: {
+            labels: labels.map((l) => `${l}%`),
+            datasets: [
+              {
+                label: 'Point Elasticity (ε_y = -D_mod · y)',
+                data: elasticities,
+                borderColor: '#0f766e',
+                backgroundColor: 'rgba(15, 118, 110, 0.10)',
+                fill: true,
+                borderWidth: 2.5,
+                tension: 0.15,
+                pointRadius: 2,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { position: 'top' } },
+          },
+        });
+      } else {
+        drawFallbackLineChart(
+          $('priceYieldCanvas'),
+          labels,
+          [
+            { label: 'Exact Price', data: exactPrices, color: '#2563eb', dashed: false },
+            { label: 'Linear Dur', data: linearPrices, color: '#f59e0b', dashed: true },
+          ],
+          'Price'
+        );
+        drawFallbackLineChart(
+          $('elasticityCanvas'),
+          labels,
+          [{ label: 'Point Elasticity (ε_y)', data: elasticities, color: '#0f766e', dashed: false }],
+          'ε_y'
+        );
+      }
+    }
+
+    function renderResult(data) {
+      const v = data.valuation;
+      const r = data.risk;
+
+      $('kpiClean').textContent = fmtNum(v.cleanPrice, 4);
+      $('kpiCleanPct').textContent = `${fmtNum(v.cleanPricePct, 4)}% of par`;
+      $('kpiDirty').textContent = fmtNum(v.dirtyPrice, 4);
+      $('kpiDirtyPct').textContent = `${fmtNum(v.dirtyPricePct, 4)}% of par`;
+      $('kpiAi').textContent = fmtNum(v.accruedInterest, 4);
+      $('kpiYtm').textContent = `YTM: ${fmtNum(Number(data.impliedYtm) * 100, 4)}%`;
+      $('kpiModDur').textContent = fmtNum(r.modifiedDuration, 4);
+      $('kpiMacDur').textContent = `Macaulay: ${fmtNum(r.macaulayDuration, 4)} yrs`;
+      $('kpiConvexity').textContent = fmtNum(r.convexity, 4);
+      $('kpiDv01').textContent = `DV01: ${fmtNum(r.dv01, 5)}`;
+      $('kpiElasticity').textContent = fmtNum(r.pointElasticity, 4);
+
+      const pvMap = new Map();
+      (data.cashFlows || []).forEach((cf) => pvMap.set(cf.periodIndex, cf.presentValue));
+
+      $('scheduleBody').innerHTML = data.schedule.periods
+        .map((p) => {
+          const pv = pvMap.get(p.periodIndex);
+          return `<tr>
+            <td>${p.periodIndex}</td>
+            <td>${p.accrualStart}</td>
+            <td>${p.accrualEnd}</td>
+            <td>${p.paymentDate}</td>
+            <td class="num">${fmtNum(p.yearFraction, 6)}</td>
+            <td class="num">${fmtNum(Number(p.couponRate) * 100, 3)}%</td>
+            <td class="num">${fmtNum(p.openingNotional, 2)}</td>
+            <td class="num">${fmtNum(p.couponAmount, 4)}</td>
+            <td class="num">${fmtNum(p.principalRedemption, 2)}</td>
+            <td class="num">${fmtNum(p.totalCashFlow, 4)}</td>
+            <td class="num">${fmtNum(p.remainingNotional, 2)}</td>
+            <td class="num">${pv !== undefined ? fmtNum(pv, 4) : '<span style="color:#94a3b8">Settled</span>'}</td>
+            <td>${p.isStub ? '<span class="pill-stub">Stub</span>' : 'Regular'}</td>
+          </tr>`;
+        })
+        .join('');
+
+      $('shockBody').innerHTML = r.shockTable
+        .map((row) => `<tr>
+          <td class="num">${row.shockBps > 0 ? '+' + row.shockBps : row.shockBps}</td>
+          <td class="num">${fmtNum(Number(row.shockedYield) * 100, 3)}%</td>
+          <td class="num">${fmtNum(row.repricedDirtyPrice, 4)}</td>
+          <td class="num">${fmtNum(row.exactDeltaP, 4)}</td>
+          <td class="num">${fmtNum(row.firstOrderDeltaP, 4)}</td>
+          <td class="num">${fmtNum(row.secondOrderDeltaP, 4)}</td>
+          <td class="num">${fmtNum(row.firstOrderError, 4)}</td>
+          <td class="num">${fmtNum(row.secondOrderError, 6)}</td>
+          <td class="num">${row.arcElasticity !== null ? fmtNum(row.arcElasticity, 4) : 'N/A'}</td>
+        </tr>`)
+        .join('');
+
+      renderCharts(data.curvePoints);
+    }
+
+    async function runPrice() {
+      showError('');
+      try {
+        const body = buildTermSheetPayload();
+        body.mode = $('pricingMode').value;
+        if (body.mode === 'FLAT_YIELD') {
+          body.ytm = String(Number($('ytmPct').value) / 100);
+        } else {
+          body.spotCurve = JSON.parse($('spotCurveJson').value);
+          body.creditSpread = String(Number($('creditSpreadBps').value) / 10000);
+        }
+
+        const res = await fetch('/api/price', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showError(`${data.error?.code || 'ERROR'}: ${data.error?.message || 'Pricing failed'}`);
+          return;
+        }
+        renderResult(data);
+      } catch (err) {
+        showError(err instanceof Error ? err.message : String(err));
+      }
+    }
+
+    async function runSolveYtm() {
+      showError('');
+      const targetClean = $('targetCleanPrice').value.trim();
+      if (!targetClean) {
+        showError('Enter a target clean price to solve YTM.');
+        return;
+      }
+      try {
+        const body = buildTermSheetPayload();
+        body.cleanPrice = targetClean;
+        const res = await fetch('/api/ytm', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showError(`${data.error?.code || 'ERROR'}: ${data.error?.message || 'YTM solve failed'}`);
+          return;
+        }
+        $('pricingMode').value = 'FLAT_YIELD';
+        togglePricingModeInputs();
+        $('ytmPct').value = Number(data.ytmPct).toFixed(6);
+        $('solverInfo').textContent = `Converged via ${data.method} in ${data.iterations} iter (residual: ${Number(data.residual).toExponential(2)})`;
+        await runPrice();
+      } catch (err) {
+        showError(err instanceof Error ? err.message : String(err));
+      }
+    }
+
+    async function runBatchBenchmark() {
+      if (!state.dataset) return;
+      showError('');
+      try {
+        const bonds = state.dataset.instruments.map((inst) => ({
+          id: inst.id,
+          issueDate: inst.issueDate,
+          maturityDate: inst.maturityDate,
+          faceValue: inst.faceValue,
+          couponRate: inst.couponRate,
+          frequency: inst.frequency,
+          dayCountConvention: inst.dayCountConvention,
+          rollConvention: inst.rollConvention,
+          firstCouponDate: inst.firstCouponDate,
+          stepUpSchedule: inst.stepUpSchedule,
+          amortizationSchedule: inst.amortizationSchedule,
+          creditSpread: inst.creditSpread || '0.005',
+        }));
+        const res = await fetch('/api/batch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            bonds,
+            marketData: {
+              settlementDate: state.dataset.settlementDate,
+              spotCurve: state.dataset.spotCurve,
+              useIndianHolidays: true,
+            },
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showError(data.error?.message || 'Batch pricing failed');
+          return;
+        }
+        const m = data.metrics;
+        const el = $('batchSummary');
+        el.innerHTML = `<strong>Batch Valuation (${m.count} instruments):</strong> Total Dirty = ${fmtNum(data.totalDirtyPrice, 2)} &middot; Total Clean = ${fmtNum(data.totalCleanPrice, 2)} &middot; p50 = ${m.p50.toFixed(3)} ms, p95 = ${m.p95.toFixed(3)} ms, p99 = ${m.p99.toFixed(3)} ms (${m.throughputPerSec.toFixed(1)} bonds/s)`;
+        el.classList.add('visible');
+      } catch (err) {
+        showError(err instanceof Error ? err.message : String(err));
+      }
+    }
+
+    async function init() {
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+          btn.classList.add('active');
+          $(btn.dataset.tab).classList.add('active');
+        });
+      });
+
+      $('pricingMode').addEventListener('change', togglePricingModeInputs);
+      $('priceBtn').addEventListener('click', runPrice);
+      $('solveYtmBtn').addEventListener('click', runSolveYtm);
+      $('runBatchBtn').addEventListener('click', runBatchBenchmark);
+
+      $('presetSelect').addEventListener('change', () => {
+        const idx = Number($('presetSelect').value);
+        const inst = state.dataset?.instruments[idx];
+        if (inst) {
+          applyInstrumentPreset(inst, state.dataset.settlementDate);
+          runPrice();
+        }
+      });
+
+      $('resetBtn').addEventListener('click', () => {
+        const idx = Number($('presetSelect').value) || 0;
+        const inst = state.dataset?.instruments[idx];
+        if (inst) {
+          applyInstrumentPreset(inst, state.dataset.settlementDate);
+          runPrice();
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (typeof window.Chart !== 'function' && state.lastCurvePoints.length > 0) {
+          renderCharts(state.lastCurvePoints);
+        }
+      });
+
+      try {
+        const [healthRes, sampleRes] = await Promise.all([
+          fetch('/health'),
+          fetch('/api/sample-bonds'),
+        ]);
+        if (healthRes.ok) {
+          const h = await healthRes.json();
+          $('engineStatus').textContent = `Precision: ${h.precision} digits (${h.rounding})`;
+        }
+        if (sampleRes.ok) {
+          const ds = await sampleRes.json();
+          state.dataset = ds;
+          $('spotCurveJson').value = JSON.stringify(ds.spotCurve, null, 2);
+          $('presetSelect').innerHTML = ds.instruments
+            .map((inst, idx) => `<option value="${idx}">${inst.id} — ${inst.name}</option>`)
+            .join('');
+          if (ds.instruments.length > 0) {
+            applyInstrumentPreset(ds.instruments[0], ds.settlementDate);
+          }
+        }
+      } catch (err) {
+        showError('Failed to load initial sample bonds from server.');
+      }
+
+      await runPrice();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>

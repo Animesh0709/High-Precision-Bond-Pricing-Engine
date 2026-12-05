@@ -1,0 +1,27 @@
+{
+  "name": "yubi-challenge-bond-pricing",
+  "version": "1.0.0",
+  "description": "High-precision fixed-income bond pricing and day-count engine",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc -p tsconfig.test.json --noEmit",
+    "cli": "tsc && node dist/cli.js",
+    "serve": "tsc && node dist/server/app.js",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "decimal.js": "^10.4.3",
+    "fastify": "^5.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "fast-check": "^3.23.1",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.5"
+  }
+}
