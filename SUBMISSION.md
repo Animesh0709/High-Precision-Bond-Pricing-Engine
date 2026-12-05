@@ -2,7 +2,7 @@ Submission Header: Problem 1 - High-Precision Bond Pricing Engine
 Candidate Name: Animesh Tiwari
 Institution & Roll Identifier: Vellore Institute of Technology (VIT-AP) | 23BCB7145
 GitHub Repository Link: https://github.com/Animesh0709/High-Precision-Bond-Pricing-Engine
-Target Commit Hash: d64d712e8f5c7a6195bb27ca3b47a30125363c28
+Target Commit Hash: 1f8d7211639394989853b8b9a70792d928effb96
 
 ## 1. Problem Definition
 Institutional fixed-income platforms require deterministic, audit-grade bond valuation across heterogeneous debt instruments—including sovereign G-Secs, corporate NCDs, zero-coupon bonds, step-up coupons, amortizing schedules, and stub-period structures. Standard floating-point arithmetic introduces cumulative rounding drift across multi-year discount factors, while naive day-count and root-finding routines break on leap-year boundaries or distressed yields. The objective is to engineer a reproducible, high-throughput pricing engine that computes clean/dirty prices, accrued interest, Yield-to-Maturity (YTM), duration, convexity, and price elasticity of demand while enforcing strict mathematical invariants.
